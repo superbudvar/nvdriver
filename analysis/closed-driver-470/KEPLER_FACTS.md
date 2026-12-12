@@ -550,6 +550,37 @@ subsystems the project already flags as incomplete for Maxwell (FECS/GPCCS boot 
 #645, 8-byte runlists in #643). Kepler is a different generation again: the `flcn`
 bodies here include `flcnBootstrapWithNoLoader`, which is not a Maxwell concept.
 
+### 3.0 How the 470 picks a chip's class
+
+The 470 does not take the chip's class from a table.  It discovers it at run
+time, in `_nv023521rm`:
+
+```
+for (index = 0; index < 0x20; index++) {      // 32 class slots
+    entry = class_table[0x890 + index * 8];  // a global 32-entry table
+    if (!entry) continue;
+    class = entry->0x68->0x80;
+    if (!(call(class) & (1 << device->0xcf4))) continue;
+    device->0xd04 = index;                  // the winning class index
+    break;
+}
+if (index == 0x20)                          // none matched
+    error(0xe3bb2f1, 0xc161000, 0x57);
+```
+
+So the device block carries the **index of the class the driver selected**
+at `+0xd04`, the device's **capability mask** at `+0xcf4`, and the global
+**class table** at `+0x890` with 32 eight-byte entries.  The per-chip data
+initialiser `_nv035230rm` writes eight bytes of `0x01` at `+0xd04` first, so
+the index starts as a placeholder.
+
+That is the mechanism behind the class IDs recovered in section 2: the 470
+*probes* the class table and keeps the first class whose capability matches
+the chip, rather than indexing a table by chip.  It is also why the
+repository's per-chip class tables are the right shape for a port: the
+selection is per chip, and the class ID is the outcome
+(`evidence/Kepler470ClassDiscovery.txt`).
+
 ### 3.1 The chip HAL layout
 
 The chip's HAL object is an array of function-pointer slots, and the 470

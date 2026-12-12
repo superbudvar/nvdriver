@@ -309,6 +309,18 @@ def main(argv=None):
     if not failures:
         print("ok  scheduler       the bodies work on software state, not registers")
 
+    # 9d. The class discovery loop: how the 470 picks a chip's class.
+    discovery = read("Kepler470ClassDiscovery.txt")
+    for expected in ("the global class table is at +0x890",
+                     "the device's capability mask is at +0xcf4",
+                     "the selected class index is stored at +0xd04",
+                     "the not-found error code is 0xe3bb2f1"):
+        if expected not in discovery:
+            failures.append(f"the class discovery evidence is missing: {expected}")
+    if not failures:
+        print("ok  class discovery 32 class slots, capability mask, index and "
+              "not-found error")
+
     # 10. The plan: the memory domain's decision is the first the evidence
     #     supports, and the upstream checker must accept the plan.
     plan_path = ROOT.parents[1] / "analysis/generation-review/kepler-gk208-plan.json"
